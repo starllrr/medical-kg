@@ -8,3 +8,6 @@ repo_src/
 __pycache__/
 *.pyc
 .venv/
+
+# pyvis 模板参考资源（运行所需静态资源在根 static/）
+scripts/lib/

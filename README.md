@@ -30,7 +30,13 @@ medical_tugraph_kb/
 │   ├── 05_chatbot.py            # 第3步：交互式问答系统入口
 │   ├── 06_build_testset.py      # 第4步：构建测试集
 │   ├── 07_eval.py               # 第4步：评测 / 基线对比 / 消融实验
-│   └── 08_demo_qa.py            # 演示：批量问答输出
+│   ├── 08_demo_qa.py            # 演示：批量问答输出
+│   ├── kg_retriever.py          # 作业4：图谱检索（实体/关系/多跳路径/子图/证据）
+│   ├── graphrag_answer.py        # 作业4：GraphRAG 上下文组织 + 大模型生成 + 证据溯源
+│   ├── client_patch.py           # 作业4：客户端线程事件循环补丁（供 Web 多线程调用）
+│   ├── app_web.py                # 作业4：Flask 一体化应用（问答 + 图谱可视化 + 证据）
+│   └── 09_graphrag_demo.py       # 作业4：GraphRAG 批量演示输出
+├── static/                      # 离线 vis-network 可视化静态资源（JS/CSS）
 └── images/                      # 报告截图
 ```
 
@@ -253,7 +259,72 @@ D:\anaconda\python.exe scripts\05_chatbot.py
 
 ---
 
-## 5. 提交方式
+## 作业4：GraphRAG 检索增强生成 + 一体化 Web 应用
+
+> 作业4 为综合分（15 分），在作业3 的图谱与 Text2Cypher 基础上，补齐**图谱检索（路径/子图/证据）**、**GraphRAG 答案生成与溯源**、**前后端一体化应用（交互问答 + 图谱可视化）**。
+
+### 5.1 领域知识图谱构建与检索（对应要求 2）
+
+在已建 `medical_kg`（5 类顶点、6 类边、23966 点 / 197045 边）之上，`kg_retriever.py` 提供面向问题的图谱检索：
+
+- **实体识别**：复用 Text2Cypher 的标签优先级 + 长名优先匹配；
+- **单跳关系检索**：疾病 → 症状 / 常用药 / 推荐药 / 检查 / 科室 / 并发伴随；
+- **多跳路径 / 子图检索**：与该病共享同一症状的其他疾病（两步邻居）；以症状反向检索相关疾病；
+- **证据三元组**：把命中事实整理为 `(头实体, 关系, 尾实体)`，作为答案溯源依据；
+- 输出结构化上下文文本与前端可视化所需的节点/边结构。
+
+### 5.2 GraphRAG 检索增强生成与证据溯源（对应要求 3）
+
+`graphrag_answer.py` 流程：
+
+1. Text2Cypher 生成并执行 Cypher，拿到图谱事实；
+2. 检索模块组织结构化上下文（实体、关系、多跳路径、证据三元组）；
+3. 把检索上下文作为依据交给 DeepSeek `deepseek-flash`，约束其**只能使用上下文内事实、不得编造**，生成分点自然语言答案；
+4. 答案附带来源标注（如"依据：胃炎-症状-反酸"），并在页面证据表中列出支撑三元组；
+5. 未配置 Key 或大模型失败时，回退到规则拼接答案，保证链路可演示。
+
+演示输出见 `data/graphrag_demo.txt`。示例：
+
+| 问题 | 检索关系 | GraphRAG 答案（摘选） |
+|---|---|---|
+| 胃炎有哪些症状？ | has_symptom | 上腹不适、反酸、恶心与呕吐、厌食、胃肠道胀气…（依据：胃炎-症状） |
+| 糖尿病常用什么药？ | common_drug / recommand_drug | 常用药：盐酸二甲双胍片、降糖宁胶囊；推荐药：伏格列波糖片、米格列醇片… |
+| 胃炎属于哪个科室？ | belongs_to | 内科、消化内科 |
+| 胸痛可能是哪些疾病？ | has_symptom（反向） | 大叶性肺炎、肺栓塞、矽肺、放射性肺炎…（共若干相关疾病） |
+
+### 5.3 前后端一体化应用（对应要求 4）
+
+`scripts/app_web.py` 基于 Flask 起一体化 Web 应用，前端内嵌离线 `vis-network` 可视化（无需联网 CDN）：
+
+- **交互问答**：输入中文问题 → 生成 Cypher → 检索图谱 → GraphRAG 生成答案；
+- **过程展示**：标签区分大模型/规则来源、展示生成的 Cypher 语句；
+- **图谱可视化**：右侧绘制本次问题相关子图，按实体类型着色（疾病蓝、症状橙、药品绿、检查紫、科室红），边标注关系；
+- **证据溯源表**：底部列出支撑答案的三元组；
+- **业务场景约束**：页面顶部明示——仅作图谱科普与信息检索，不构成诊疗建议；答案严格依据图谱事实，不编造药品/疾病；症状严重请线下就医。
+
+运行：
+
+```powershell
+# 先配置 LLM Key（环境变量或 config.json）
+$env:LLM_API_KEY="sk-xxxx"
+D:\anaconda\python.exe scripts\app_web.py
+# 浏览器访问 http://127.0.0.1:5000
+```
+
+Web 界面截图：
+
+![Web 问答与图谱可视化（症状）](images/04_web_qa_graph.png)
+
+![Web 问答与药品关系可视化](images/05_web_drug_qa.png)
+
+### 5.4 领域数据资源与提交（对应要求 1、5）
+
+- **数据资源**：公开中文医疗百科数据集（疾病-症状-药品-检查-科室），清洗 8807 条疾病记录；
+- **提交**：全部代码、数据产物、报告与截图已推送到 GitHub 仓库，链接回填学习通。
+
+---
+
+## 6. 提交方式
 
 1. 本仓库（含 `scripts/`、`data/` 中的 CSV/报告、`images/` 截图）整理后上传到 GitHub 仓库；
 2. 报告中每张截图均以 `images/xxx.png` 相对路径引用；
@@ -273,6 +344,9 @@ D:\anaconda\python.exe scripts\05_chatbot.py
 # 4. 构建测试集并评测/对比/消融
 D:\anaconda\python.exe scripts\06_build_testset.py
 D:\anaconda\python.exe scripts\07_eval.py
+# 5. 作业4：GraphRAG 批量演示 / 启动一体化 Web 应用
+D:\anaconda\python.exe scripts\09_graphrag_demo.py
+D:\anaconda\python.exe scripts\app_web.py   # 访问 http://127.0.0.1:5000
 ```
 
 ### 已知说明
