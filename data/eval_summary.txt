@@ -1,0 +1,3 @@
+Text2Cypher 评测 / 对比 / 消融汇总
+====================================
+{"mode": "rule", "executable_rate": 1.0, "relation_acc": 0.9881, "entity_hit": 1.0, "answer_recall": 0.9833}

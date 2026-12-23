@@ -1,0 +1,9 @@
+TuGraph 图谱导入统计
+==============================
+graph: medical_kg
+sample_ratio: 1.0
+vertex_total: 23966
+vertex_by_label: {'Disease': 8807, 'Symptom': 7924, 'Drug': 3828, 'Check': 3353, 'Department': 54}
+edge_total: 197045
+edge_by_label: {'has_symptom': 54710, 'common_drug': 14647, 'recommand_drug': 59465, 'need_check': 39418, 'belongs_to': 16781, 'acompany_with': 12024}
+edge_fail_groups: 0

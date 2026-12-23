@@ -1,0 +1,21 @@
+{
+  "tugraph": {
+    "host_port": "127.0.0.1:7070",
+    "user": "admin",
+    "password": "73@TuGraph",
+    "graph": "medical_kg"
+  },
+  "llm": {
+    "provider": "openai_compatible",
+    "base_url": "https://api.deepseek.com",
+    "api_key": "",
+    "model": "deepseek-chat",
+    "temperature": 0.0,
+    "timeout": 30,
+    "note": "api_key 留空时从环境变量 LLM_API_KEY 读取；DeepSeek 为 OpenAI 兼容接口，路径 /chat/completions"
+  },
+  "fallback": {
+    "enable_rule_baseline": true,
+    "note": "未配置 api_key 时启用规则模板兜底，保证问答链路可演示；配置 Key 后走大模型生成"
+  }
+}

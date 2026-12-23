@@ -1,0 +1,11 @@
+医疗数据清洗与融合统计报告
+==============================
+raw_records: 8808
+disease: 8807
+symptom: 7924
+drug: 3828
+check: 3353
+department: 54
+relation_triples: 197045
+dropped_empty_name: 0
+relation_by_type: {'acompany_with': 12024, 'belongs_to': 16781, 'common_drug': 14647, 'has_symptom': 54710, 'need_check': 39418, 'recommand_drug': 59465}

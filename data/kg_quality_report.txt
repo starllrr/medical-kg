@@ -1,0 +1,16 @@
+医疗图谱质量评估报告（TuGraph / medical_kg）
+====================================
+vertex_by_label: {"Disease": 8807, "Symptom": 7924, "Drug": 3828, "Check": 3353, "Department": 54}
+edge_by_label: {"has_symptom": 54710, "common_drug": 14647, "recommand_drug": 59465, "need_check": 39418, "belongs_to": 16781, "acompany_with": 12024}
+vertex_total: 23966
+edge_total: 197045
+isolated_vertices: 1
+isolated_ratio: 0.0
+duplicate_name_groups: 0
+disease_empty_desc: 1
+disease_avg_out_degree: 22.38
+top_hub_diseases: [["老年人院内获得性肺炎", 51], ["急性尿道炎", 51], ["原发性高血压", 50], ["溃疡性肠炎", 50], ["阴道异物", 50]]
+disease_with_symptom: 8764
+disease_with_symptom_ratio: 0.9951
+sample_symptom: [["龟头炎", "[点状出血,疱疹,脓性分泌物,脓疱,表皮角化,龟头溃疡]"], ["龟分枝杆菌感染", "[伤口感染,毒血症]"], ["龙线虫病", "[丘疹,截瘫,肌肉挛缩,脓肿,钙化]"]]
+sample_drug: [["龟头炎", "[盐酸左氧氟沙星胶囊,马来酸氯苯那敏片,复方磺胺嘧啶锌凝胶]"], ["龟分枝杆菌感染", "[氯霉素片,诺氟沙星胶囊,复方炉甘石外用散,磷霉素钙甲氧苄啶胶囊]"], ["龙线虫病", "[吡喹酮片,阿苯达唑片,螺旋霉素胶囊]"]]
