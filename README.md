@@ -172,13 +172,13 @@ MATCH (s:Symptom)<-[:has_symptom]-(d:Disease) WHERE s.name='胸痛' RETURN DISTI
   "provider": "openai_compatible",
   "base_url": "https://api.deepseek.com",
   "api_key": "",
-  "model": "deepseek-chat",
+  "model": "deepseek-flash",
   "temperature": 0.0,
   "timeout": 30
 }
 ```
 
-`api_key` 留空时从环境变量 `LLM_API_KEY` 读取；切换豆包/通义/智谱等只需替换 `base_url` 与 `model`。未配置 Key 时自动降级到规则模板基线，保证问答链路可演示。
+`api_key` 留空时从环境变量 `LLM_API_KEY` 读取；切换豆包/通义/智谱等只需替换 `base_url` 与 `model`。未配置 Key 时自动降级到规则模板基线，保证问答链路可演示。本次评测使用 DeepSeek `deepseek-flash`（高速低价版），OpenAI 兼容接口，路径 `/chat/completions`。
 
 ### 3.2 Prompt 构造与生成模块
 
@@ -233,18 +233,23 @@ D:\anaconda\python.exe scripts\05_chatbot.py
 | llm_no_schema | 消融：去掉 Schema 感知 Prompt |
 | llm_no_fewshot | 消融：去掉 Few-shot 示例 |
 
-当前规则基线评测结果（`data/eval_summary.txt`，84 条）：
+四组模式评测结果（`data/eval_summary.txt`，84 条，DeepSeek `deepseek-flash`）：
 
-| 指标 | 规则基线 |
-|---|---|
-| 可执行率 | 1.0000 |
-| 关系准确率 | 0.9881 |
-| 实体命中率 | 1.0000 |
-| 结果召回率 | 0.9833 |
+| 模式 | 可执行率 | 关系准确率 | 实体命中率 | 结果召回率 |
+|---|---|---|---|---|
+| rule_baseline（规则基线） | 1.0000 | 0.9881 | 1.0000 | 0.9833 |
+| llm_full（Schema + Few-shot） | 1.0000 | 0.9881 | 1.0000 | 0.9833 |
+| llm_no_schema（去 Schema 感知） | 1.0000 | 0.8810 | 1.0000 | 0.8524 |
+| llm_no_fewshot（去 Few-shot） | 1.0000 | 1.0000 | 1.0000 | 0.9952 |
 
-分关系表现：has_symptom / common_drug / recommand_drug / belongs_to / acompany_with / 反向查询全部正确；need_check 1 条关系判错。
+**对比与消融分析：**
 
-> 大模型基线与两组消融需在 `config.json` 填入 DeepSeek `api_key`（或设置环境变量 `LLM_API_KEY`）后复跑 `07_eval.py`，脚本会自动输出 `llm_full`、`llm_no_schema`、`llm_no_fewshot` 三组指标并与规则基线对比。
+- **规则基线 vs 大模型全量**：两者指标基本持平，说明在本数据集的封闭关系集合上，规则模板已能覆盖绝大多数问法；大模型的价值主要体现在自然语言表述更灵活、可扩展到规则未覆盖的问法。
+- **去掉 Schema 感知（llm_no_schema）下降最明显**：关系准确率 0.9881→0.8810，召回率 0.9833→0.8524。10 条"并发伴随（acompany_with，如'容易和哪些症状并发'）"被模型误判为"症状（has_symptom）"——缺少标签与关系约束注入时，模型无法区分语义相近的两类关系，印证了 Schema 感知对关系判别起关键作用。
+- **去掉 Few-shot（llm_no_fewshot）**：关系准确率反而为 1.0000，仅 1 条检查类问题召回 0.6（高钙血症需要做哪些检查）。说明在 Flash 模型能力较强、关系集合封闭的前提下，示例主要起到稳定输出格式的作用，对最终判别增益有限；该结果也提示 Few-shot 数量/质量可进一步优化。
+- **可执行率四组均为 1.0000**：生成的 Cypher 语法均可在 TuGraph 成功执行，输出格式约束有效。
+
+> 复跑：在 `config.json` 填入 DeepSeek `api_key`（或设置环境变量 `LLM_API_KEY`）后运行 `D:\anaconda\python.exe scripts\07_eval.py`，脚本自动输出上述四组指标；逐条明细见 `data/eval_report.csv`。
 
 ---
 
@@ -263,7 +268,7 @@ D:\anaconda\python.exe scripts\01_test_connection.py
 D:\anaconda\python.exe scripts\02_clean_to_csv.py
 D:\anaconda\python.exe scripts\03_build_graph.py
 D:\anaconda\python.exe scripts\04_validate_kg.py
-# 3. 交互式问答（先在 config.json 填 LLM Key）
+# 3. 交互式问答（先在 config.json 填 LLM Key 或设环境变量 LLM_API_KEY）
 D:\anaconda\python.exe scripts\05_chatbot.py
 # 4. 构建测试集并评测/对比/消融
 D:\anaconda\python.exe scripts\06_build_testset.py

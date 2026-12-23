@@ -9,7 +9,7 @@
     "provider": "openai_compatible",
     "base_url": "https://api.deepseek.com",
     "api_key": "",
-    "model": "deepseek-chat",
+    "model": "deepseek-flash",
     "temperature": 0.0,
     "timeout": 30,
     "note": "api_key 留空时从环境变量 LLM_API_KEY 读取；DeepSeek 为 OpenAI 兼容接口，路径 /chat/completions"
